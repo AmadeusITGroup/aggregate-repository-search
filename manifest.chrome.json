@@ -1,0 +1,62 @@
+{
+  "manifest_version": 3,
+  "name": "Aggregate Repository Search",
+  "description": "To use, type 'repo' plus a search term into the url bar.",
+  "author": "Christopher Jankee",
+  "version": "1.0.0",
+  "browser_specific_settings": {
+    "gecko": {
+      "id": "aggregate-repository-search@ars.ext",
+      "strict_min_version": "52.0a1"
+    }
+  },
+  "icons": {
+    "16": "icons/icon16.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  },
+  "background": {
+    "service_worker": "bundles/background.js"
+  },
+  "omnibox": {
+    "keyword": "repo"
+  },
+  "permissions": [
+    "alarms",
+    "cookies",
+    "storage",
+    "unlimitedStorage"
+  ],
+  "host_permissions": [
+    "https://api.github.com/*",
+    "https://github.com/*",
+    "https://gitlab.com/*",
+    "https://codeberg.org/*"
+  ],
+  "optional_host_permissions": [
+    "http://*/*",
+    "https://*/*"
+  ],
+  "action": {
+    "default_title": "Aggregate Repository Search",
+    "default_popup": "out/popup.html",
+    "default_icon": {
+      "16": "icons/icon16.png",
+      "48": "icons/icon48.png",
+      "128": "icons/icon128.png"
+    }
+  },
+  "options_ui": {
+    "page": "out/options.html",
+    "open_in_tab": true
+  },
+  "commands": {
+    "open-popup": {
+      "suggested_key": {
+        "default": "Ctrl+Shift+F",
+        "mac": "Command+Shift+F"
+      },
+      "description": "Open the repository search popup"
+    }
+  }
+}

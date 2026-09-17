@@ -1,0 +1,53 @@
+{
+  "name": "aggregate-repository-search",
+  "version": "1.0.0",
+  "private": true,
+  "packageManager": "pnpm@12.3.4",
+  "description": "Aggregate repository search",
+  "author": "Christopher Jankee",
+  "scripts": {
+    "dev": "next dev",
+    "build": "webpack && next build && node scripts/fix-csp.mjs",
+    "prebuild:chrome": "cp manifest.chrome.json manifest.json",
+    "prebuild:firefox": "cp manifest.firefox.json manifest.json",
+    "lint": "eslint .",
+    "format": "prettier --write \"src/**/*.{js,ts,tsx,json,css,html}\"",
+    "format:check": "prettier --check \"src/**/*.{js,ts,tsx,json,css,html}\"",
+    "test": "jest",
+    "test:watch": "jest --watch",
+    "test:coverage": "jest --coverage",
+    "dev:sample-data": "node scripts/generate-sample-data.mjs"
+  },
+  "dependencies": {
+    "clsx": "^2.1.1",
+    "lucide-react": "^1.42.0",
+    "next": "^16.3.4",
+    "pako": "^3.0.1",
+    "react": "^19.2.8",
+    "react-dom": "^19.2.8",
+    "webpack": "^5.110.3"
+  },
+  "devDependencies": {
+    "@eslint/eslintrc": "^3.3.7",
+    "@tailwindcss/postcss": "^4.3.3",
+    "@types/chrome": "^0.2.9",
+    "@types/firefox-webext-browser": "^143.0.0",
+    "@types/jest": "^30.0.0",
+    "@types/node": "^26.5.0",
+    "@types/react": "^19.2.18",
+    "@types/react-dom": "^19.2.7",
+    "@swc/core": "^1.16.2",
+    "@swc/jest": "^0.2.39",
+    "esbuild-loader": "^4.5.0",
+    "eslint": "^9.39.5",
+    "eslint-config-next": "^16.3.4",
+    "husky": "^9.1.7",
+    "jest": "^30.5.1",
+    "lint-staged": "^17.5.0",
+    "prettier": "^3.9.6",
+    "tailwindcss": "^4.3.3",
+    "terser-webpack-plugin": "^5.6.1",
+    "typescript": "^5.9.3",
+    "webpack-cli": "^7.2.3"
+  }
+}
