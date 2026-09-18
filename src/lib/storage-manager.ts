@@ -1,6 +1,7 @@
 import { browserAPI, isExtensionContext } from './browser-api';
-import { idbGet, idbSet } from './idb-storage';
+import { idbClear, idbGet, idbSet } from './idb-storage';
 import type { StorageSchema } from '../types';
+import { STORAGE_KEYS } from './storage-keys';
 
 export class StorageManager {
   static async load<K extends keyof StorageSchema>(
@@ -57,6 +58,23 @@ export class StorageManager {
       // IndexedDB unavailable/blocked — fall back to localStorage rather
       // than silently dropping the write (subject to its smaller quota).
       globalThis.localStorage?.setItem(key, JSON.stringify(value));
+    }
+  }
+
+  /** Wipes every piece of data the extension stores (cache, links, favorites, settings...). Used by "Reset all data". */
+  static async clearAll(): Promise<void> {
+    if (isExtensionContext()) {
+      await browserAPI.storage.local.clear();
+      return;
+    }
+    try {
+      await idbClear();
+    } catch {
+      // IndexedDB unavailable/blocked — fall through to clearing the legacy
+      // localStorage keys below instead of leaving stale data behind.
+    }
+    for (const key of Object.values(STORAGE_KEYS)) {
+      globalThis.localStorage?.removeItem(key);
     }
   }
 }

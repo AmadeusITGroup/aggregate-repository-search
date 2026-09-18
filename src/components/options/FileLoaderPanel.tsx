@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
-import { CheckCircle, AlertCircle, Download, RefreshCw, Trash2, Link2 } from 'lucide-react';
+import { CheckCircle, AlertCircle, Download, RefreshCw, Trash2, Link2, Info } from 'lucide-react';
 import { Card } from '@/components/ui/Card';
 import { Spinner } from '@/components/ui/Spinner';
 import { Button } from '@/components/ui/Button';
@@ -33,6 +33,7 @@ export function FileLoaderPanel({ onLoaded }: FileLoaderPanelProps) {
   const [syncingAll, setSyncingAll] = useState(false);
   const [pendingRemoval, setPendingRemoval] = useState<LinkedSource | null>(null);
   const [syncIntervalHours, setSyncIntervalHours] = useState(DEFAULT_SYNC_INTERVAL_HOURS);
+  const [showFormatInfo, setShowFormatInfo] = useState(false);
 
   const loadLinkedSources = useCallback(async () => {
     const sources = await StorageManager.load(STORAGE_KEYS.LINKED_SOURCES, []);
@@ -148,7 +149,65 @@ export function FileLoaderPanel({ onLoaded }: FileLoaderPanelProps) {
   }
 
   return (
-    <Card title="Load repositories">
+    <Card
+      title="Load repositories"
+      actions={
+        <button
+          type="button"
+          onClick={() => setShowFormatInfo(show => !show)}
+          aria-expanded={showFormatInfo}
+          aria-label="File format details"
+          title="File format details"
+          className="text-gray-400 hover:text-gray-600 dark:text-gray-500 dark:hover:text-gray-300"
+        >
+          <Info size={16} />
+        </button>
+      }
+    >
+      {showFormatInfo && (
+        <div className="mb-3 space-y-2 rounded-md border border-gray-200 bg-gray-50 p-3 text-xs text-gray-600 dark:border-gray-700 dark:bg-gray-900/40 dark:text-gray-400">
+          <p>
+            <span className="font-semibold text-gray-700 dark:text-gray-300">
+              Repository file (.gz):
+            </span>{' '}
+            a gzip/deflate-compressed JSON document containing a <code>repositories</code> array and
+            an optional <code>updated_at</code> date. Each repository requires <code>org</code>,{' '}
+            <code>name</code> and <code>html_url</code>; <code>language</code>, <code>fork</code>{' '}
+            and <code>archived</code> are optional and enable the <code>language:</code>,{' '}
+            <code>fork:</code> and <code>archived:</code> search filters. Any other field (e.g.{' '}
+            <code>private</code>) is accepted but ignored:
+          </p>
+          <pre className="overflow-x-auto rounded bg-gray-100 p-2 font-mono dark:bg-gray-800">
+            {`{
+  "repositories": [
+    {
+      "org": "octocat",
+      "name": "Hello-World",
+      "html_url": "https://github.com/octocat/Hello-World",
+      "language": "JavaScript",
+      "private": false,
+      "fork": false,
+      "archived": false
+    }
+  ],
+  "updated_at": "2024-01-01T00:00:00.000Z"
+}`}
+          </pre>
+          <p>
+            <span className="font-semibold text-gray-700 dark:text-gray-300">Link (URL):</span>{' '}
+            point directly at a compressed file in the format above, or at a small (uncompressed)
+            manifest referencing it &mdash; this avoids re-downloading the tarball when it
+            hasn&apos;t changed:
+          </p>
+          <pre className="overflow-x-auto rounded bg-gray-100 p-2 font-mono dark:bg-gray-800">
+            {`{
+  "tarball_url": "https://example.com/repositories.gz",
+  "version": "42",
+  "updated_at": "2024-01-01T00:00:00.000Z"
+}`}
+          </pre>
+        </div>
+      )}
       <div className="flex items-center gap-4">
         <label className="text-sm font-medium text-gray-700 dark:text-gray-300">
           Repository file (.gz)

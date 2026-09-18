@@ -8,9 +8,9 @@ export interface RepositoryProp {
   url: string;
   language: string;
   preference: number;
-  /** Whether this repository is a fork. Only known for repos synced from a provider (GitHub, GitLab, Codeberg). */
+  /** Whether this repository is a fork. Known for repos synced from a provider (GitHub, GitLab, Codeberg) or when present in an imported/linked tarball. */
   fork?: boolean;
-  /** Whether this repository is archived. Only known for repos synced from a provider (GitHub, GitLab, Codeberg). */
+  /** Whether this repository is archived. Known for repos synced from a provider (GitHub, GitLab, Codeberg) or when present in an imported/linked tarball. */
   archived?: boolean;
   /**
    * URLs of the linked tarball sources that reference this repository. Only

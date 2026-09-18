@@ -2,7 +2,10 @@
  * Generates a sample `repositories.gz` fixture matching the format expected
  * by the "Load repositories" file import (src/components/options/FileLoaderPanel.tsx):
  *
- *   { "repositories": [{ org, name, html_url, language }, ...], "updated_at": "<ISO date>" }
+ *   { "repositories": [{ org, name, html_url, language, fork?, archived? }, ...], "updated_at": "<ISO date>" }
+ *
+ * `fork` and `archived` are optional and enable the `fork:`/`archived:` search
+ * filters; any other field (e.g. `private`) is accepted but ignored.
  *
  * compressed with zlib deflate (or gzip — both are accepted by `pako.inflate`).
  *

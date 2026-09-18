@@ -29,6 +29,8 @@ export async function parseCompressedBuffer(buffer: ArrayBuffer): Promise<Parsed
     name: string;
     html_url: string;
     language: string;
+    fork?: boolean;
+    archived?: boolean;
   }> = json.repositories;
 
   const seen = new Set<string>();
@@ -48,6 +50,8 @@ export async function parseCompressedBuffer(buffer: ArrayBuffer): Promise<Parsed
       lowerCaseOrg: org.toLowerCase(),
       url: item.html_url,
       language,
+      ...(item.fork !== undefined ? { fork: item.fork } : {}),
+      ...(item.archived !== undefined ? { archived: item.archived } : {}),
     });
   }
 
@@ -160,6 +164,8 @@ export function mergeLinkedRepos(
         name: newVersion.name,
         lowerCaseName: newVersion.lowerCaseName,
         language: newVersion.language,
+        fork: newVersion.fork ?? repo.fork,
+        archived: newVersion.archived ?? repo.archived,
         sourceUrls: [...sourceUrls],
       });
       continue;

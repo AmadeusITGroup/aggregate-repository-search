@@ -67,3 +67,17 @@ export async function idbSet(key: string, value: unknown): Promise<void> {
     tx.onerror = () => reject(tx.error ?? new Error(`Failed to write "${key}"`));
   });
 }
+
+/** Wipes every key/value pair from the dev-fallback store (used by "Reset all data"). */
+export async function idbClear(): Promise<void> {
+  if (!isIndexedDbAvailable()) {
+    throw new Error('IndexedDB is not available in this browser/context.');
+  }
+  const db = await openDb();
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(STORE_NAME, 'readwrite');
+    tx.objectStore(STORE_NAME).clear();
+    tx.oncomplete = () => resolve();
+    tx.onerror = () => reject(tx.error ?? new Error('Failed to clear IndexedDB store'));
+  });
+}
