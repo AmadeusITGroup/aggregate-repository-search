@@ -1,0 +1,10 @@
+.next/
+build/
+bundles/
+dist/
+manifest.json
+node_modules/
+out/
+*.tsbuildinfo
+next-env.d.ts
+sample-repositories.gz
