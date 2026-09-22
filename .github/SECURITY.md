@@ -7,8 +7,10 @@ with security fixes.
 
 ## Reporting a Vulnerability
 
-If you discover a security vulnerability, please open a public
-GitHub issue.
+If you discover a security vulnerability, please **do not** open a public
+GitHub issue. Instead, report it privately using
+[GitHub Security Advisories](https://docs.github.com/en/code-security/security-advisories)
+(this repository's "Security" tab → "Report a vulnerability").
 
 Please include:
 
