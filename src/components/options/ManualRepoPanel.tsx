@@ -145,7 +145,7 @@ export function ManualRepoPanel({ onUpdated }: ManualRepoPanelProps) {
             type: 'UPDATE_REPOSITORIES_CACHE',
             data: cache.get_repositories(),
           })
-          .catch(() => { });
+          .catch(() => {});
       }
 
       // Reset form
@@ -191,7 +191,7 @@ export function ManualRepoPanel({ onUpdated }: ManualRepoPanelProps) {
             type: 'UPDATE_REPOSITORIES_CACHE',
             data: cache.get_repositories(),
           })
-          .catch(() => { });
+          .catch(() => {});
       }
 
       await loadManualRepos();
@@ -389,8 +389,8 @@ export function ManualRepoPanel({ onUpdated }: ManualRepoPanelProps) {
       <Modal open={!!modal} onClose={() => setModal(null)} title={modal?.title ?? ''}>
         <div className="flex items-start gap-3">
           {modal?.title.includes('Error') ||
-            modal?.title.includes('Invalid') ||
-            modal?.title.includes('Already') ? (
+          modal?.title.includes('Invalid') ||
+          modal?.title.includes('Already') ? (
             <AlertCircle className="mt-0.5 flex-shrink-0 text-red-500" size={20} />
           ) : (
             <CheckCircle className="mt-0.5 flex-shrink-0 text-green-500" size={20} />
