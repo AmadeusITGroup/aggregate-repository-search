@@ -9,6 +9,7 @@ import { Spinner } from '@/components/ui/Spinner';
 import { useSearch } from '@/hooks/useSearch';
 import { useKeyboardNav } from '@/hooks/useKeyboardNav';
 import { browserAPI, isExtensionContext } from '@/lib/browser-api';
+import { isSafeRepoUrl } from '@/lib/url-safety';
 
 function parseSuggestion(desc: string) {
   const parts = desc.split(' \u25CF ');
@@ -88,7 +89,8 @@ export function SearchPanel() {
     handleKeyDown(e);
     if (e.key === 'Enter' && activeIndex >= 0 && activeIndex < results.length) {
       e.preventDefault();
-      window.open(results[activeIndex].content, '_blank');
+      const url = results[activeIndex].content;
+      if (isSafeRepoUrl(url)) window.open(url, '_blank');
     }
   }
 
@@ -157,7 +159,7 @@ export function SearchPanel() {
                     ? 'border-blue-300 bg-blue-50 dark:border-blue-700 dark:bg-blue-900/30'
                     : 'border-transparent hover:bg-gray-50 dark:hover:bg-gray-800/50'
                 )}
-                onClick={() => window.open(r.content, '_blank')}
+                onClick={() => isSafeRepoUrl(r.content) && window.open(r.content, '_blank')}
               >
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center gap-2">
@@ -200,7 +202,7 @@ export function SearchPanel() {
                   <button
                     onClick={e => {
                       e.stopPropagation();
-                      window.open(r.content, '_blank');
+                      if (isSafeRepoUrl(r.content)) window.open(r.content, '_blank');
                     }}
                     className="rounded p-1 text-blue-500 hover:bg-blue-100 dark:hover:bg-blue-900/50"
                     title="Open"

@@ -4,6 +4,7 @@ import { RankingStrategy } from './ranking-strategy';
 import { StorageManager } from './storage-manager';
 import { STORAGE_KEYS } from './storage-keys';
 import { getSuggestions, toSuggestion } from './search-engine';
+import { isSafeRepoUrl } from './url-safety';
 import { DEFAULT_SYNC_INTERVAL_HOURS, syncAllLinkedSources } from './sync-linked-sources';
 import { syncProviderOrgs } from './sync-provider-orgs';
 import { PROVIDERS } from './providers';
@@ -402,7 +403,7 @@ browserAPI.commands.onCommand.addListener((command: string) => {
 // Open the page based on how the user clicks on a suggestion.
 browserAPI.omnibox.onInputEntered.addListener(async (url: string, disposition: string) => {
   await ensureInitialized();
-  if (repositories_cache.has(url)) {
+  if (repositories_cache.has(url) && isSafeRepoUrl(url)) {
     ranking_strategy.update(url);
     StorageManager.save(STORAGE_KEYS.RANKING_STRATEGY, ranking_strategy.export());
     switch (disposition) {

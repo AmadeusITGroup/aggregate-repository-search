@@ -1,3 +1,4 @@
+import { isSafeRepoUrl } from './url-safety';
 import type { RepositoryProp, LinkedSource } from '../types';
 
 export interface ParsedTarball {
@@ -35,11 +36,16 @@ export async function parseCompressedBuffer(buffer: ArrayBuffer): Promise<Parsed
 
   const seen = new Set<string>();
   const repoProps: RepositoryProp[] = [];
+  let skippedUnsafeUrls = 0;
 
   for (const item of repositories) {
     const org = item.org;
     const key = `${org}\0${item.name}`;
     if (seen.has(key)) continue;
+    if (!isSafeRepoUrl(item.html_url)) {
+      skippedUnsafeUrls++;
+      continue;
+    }
     seen.add(key);
     const language = item.language != null ? item.language.toLowerCase() : '';
     repoProps.push({
@@ -53,6 +59,10 @@ export async function parseCompressedBuffer(buffer: ArrayBuffer): Promise<Parsed
       ...(item.fork !== undefined ? { fork: item.fork } : {}),
       ...(item.archived !== undefined ? { archived: item.archived } : {}),
     });
+  }
+
+  if (skippedUnsafeUrls > 0) {
+    console.debug(`Skipped ${skippedUnsafeUrls} repositor(y/ies) with a non-http(s) URL`);
   }
 
   return { repoProps, updatedAt: json.updated_at ?? new Date().toISOString() };

@@ -11,47 +11,12 @@ import { StorageManager } from '@/lib/storage-manager';
 import { STORAGE_KEYS } from '@/lib/storage-keys';
 import { RepositoriesCache } from '@/lib/repositories-cache';
 import { browserAPI, isExtensionContext } from '@/lib/browser-api';
+import { PLATFORMS, buildRepoUrl, type PlatformType } from '@/lib/manual-repo-url';
 import type { RepositoryProp } from '@/types';
 
 interface ManualRepoPanelProps {
   onUpdated: () => void;
 }
-
-type PlatformType = 'github' | 'gitlab' | 'bitbucket-server' | 'bitbucket-cloud' | 'other';
-
-interface PlatformConfig {
-  label: string;
-  urlPattern: string;
-  example: string;
-}
-
-const PLATFORMS: Record<PlatformType, PlatformConfig> = {
-  github: {
-    label: 'GitHub',
-    urlPattern: 'https://github.com/{org}/{repo}',
-    example: 'org: facebook, repo: react',
-  },
-  gitlab: {
-    label: 'GitLab',
-    urlPattern: 'https://gitlab.com/{org}/{repo}',
-    example: 'org: gitlab-org, repo: gitlab',
-  },
-  'bitbucket-server': {
-    label: 'Bitbucket Server',
-    urlPattern: 'https://{host}/projects/{project}/repos/{repo}',
-    example: 'host: bitbucket.company.com, project: MYPROJ, repo: myrepo',
-  },
-  'bitbucket-cloud': {
-    label: 'Bitbucket Cloud',
-    urlPattern: 'https://bitbucket.org/{workspace}/{repo}',
-    example: 'workspace: atlassian, repo: python-bitbucket',
-  },
-  other: {
-    label: 'Other / Custom',
-    urlPattern: '{full_url}',
-    example: 'Enter complete repository URL',
-  },
-};
 
 export function ManualRepoPanel({ onUpdated }: ManualRepoPanelProps) {
   const [platform, setPlatform] = useState<PlatformType>('github');
@@ -74,62 +39,6 @@ export function ManualRepoPanel({ onUpdated }: ManualRepoPanelProps) {
       setManualRepos(manual);
     } catch {
       setManualRepos([]);
-    }
-  }
-
-  function buildRepoUrl(): { url: string; org: string; name: string } | null {
-    try {
-      let url: string;
-      let orgName: string;
-      let repoName: string;
-
-      switch (platform) {
-        case 'github':
-          if (!org || !repo) return null;
-          url = `https://github.com/${org}/${repo}`;
-          orgName = org;
-          repoName = repo;
-          break;
-
-        case 'gitlab':
-          if (!org || !repo) return null;
-          url = `https://gitlab.com/${org}/${repo}`;
-          orgName = org;
-          repoName = repo;
-          break;
-
-        case 'bitbucket-server':
-          if (!host || !org || !repo) return null;
-          const cleanHost = host.replace(/^https?:\/\//, '');
-          url = `https://${cleanHost}/projects/${org}/repos/${repo}`;
-          orgName = org;
-          repoName = repo;
-          break;
-
-        case 'bitbucket-cloud':
-          if (!org || !repo) return null;
-          url = `https://bitbucket.org/${org}/${repo}`;
-          orgName = org;
-          repoName = repo;
-          break;
-
-        case 'other':
-          if (!fullUrl) return null;
-          const urlObj = new URL(fullUrl);
-          const parts = urlObj.pathname.split('/').filter(Boolean);
-          if (parts.length < 2) return null;
-          url = fullUrl;
-          orgName = parts[parts.length - 2];
-          repoName = parts[parts.length - 1].replace(/\.git$/, '');
-          break;
-
-        default:
-          return null;
-      }
-
-      return { url, org: orgName, name: repoName };
-    } catch {
-      return null;
     }
   }
 
@@ -165,7 +74,7 @@ export function ManualRepoPanel({ onUpdated }: ManualRepoPanelProps) {
   async function addRepository() {
     setAdding(true);
     try {
-      const parsed = buildRepoUrl();
+      const parsed = buildRepoUrl(platform, org, repo, host, fullUrl);
 
       if (!parsed) {
         setModal({
@@ -236,7 +145,7 @@ export function ManualRepoPanel({ onUpdated }: ManualRepoPanelProps) {
             type: 'UPDATE_REPOSITORIES_CACHE',
             data: cache.get_repositories(),
           })
-          .catch(() => {});
+          .catch(() => { });
       }
 
       // Reset form
@@ -282,7 +191,7 @@ export function ManualRepoPanel({ onUpdated }: ManualRepoPanelProps) {
             type: 'UPDATE_REPOSITORIES_CACHE',
             data: cache.get_repositories(),
           })
-          .catch(() => {});
+          .catch(() => { });
       }
 
       await loadManualRepos();
@@ -390,11 +299,11 @@ export function ManualRepoPanel({ onUpdated }: ManualRepoPanelProps) {
             </div>
 
             {/* Preview */}
-            {buildRepoUrl() && (
+            {buildRepoUrl(platform, org, repo, host, fullUrl) && (
               <div className="mt-3 rounded bg-blue-50 p-2 dark:bg-blue-900/20">
                 <p className="text-xs font-medium text-blue-800 dark:text-blue-300">Preview URL:</p>
                 <p className="mt-1 font-mono text-xs text-blue-600 dark:text-blue-400">
-                  {buildRepoUrl()?.url}
+                  {buildRepoUrl(platform, org, repo, host, fullUrl)?.url}
                 </p>
               </div>
             )}
@@ -403,7 +312,7 @@ export function ManualRepoPanel({ onUpdated }: ManualRepoPanelProps) {
             <div className="mt-3">
               <Button
                 onClick={addRepository}
-                disabled={!buildRepoUrl() || adding}
+                disabled={!buildRepoUrl(platform, org, repo, host, fullUrl) || adding}
                 className="w-full"
               >
                 {adding ? <Loader2 size={16} className="animate-spin" /> : <Plus size={16} />}
@@ -480,8 +389,8 @@ export function ManualRepoPanel({ onUpdated }: ManualRepoPanelProps) {
       <Modal open={!!modal} onClose={() => setModal(null)} title={modal?.title ?? ''}>
         <div className="flex items-start gap-3">
           {modal?.title.includes('Error') ||
-          modal?.title.includes('Invalid') ||
-          modal?.title.includes('Already') ? (
+            modal?.title.includes('Invalid') ||
+            modal?.title.includes('Already') ? (
             <AlertCircle className="mt-0.5 flex-shrink-0 text-red-500" size={20} />
           ) : (
             <CheckCircle className="mt-0.5 flex-shrink-0 text-green-500" size={20} />

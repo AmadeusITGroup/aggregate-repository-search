@@ -1,9 +1,21 @@
 import { deflateSync } from 'zlib';
-import { parseSourceMetadata, shouldSkipTarballDownload } from '../src/lib/linked-source-sync';
+import {
+  parseCompressedBuffer,
+  parseSourceMetadata,
+  shouldSkipTarballDownload,
+} from '../src/lib/linked-source-sync';
 import type { LinkedSource } from '../src/types';
 
 function jsonBuffer(value: unknown): ArrayBuffer {
   return new TextEncoder().encode(JSON.stringify(value)).buffer as ArrayBuffer;
+}
+
+function compressedRepositoriesBuffer(payload: unknown): ArrayBuffer {
+  const compressed = deflateSync(Buffer.from(JSON.stringify(payload)));
+  return compressed.buffer.slice(
+    compressed.byteOffset,
+    compressed.byteOffset + compressed.byteLength
+  );
 }
 
 function tarballBuffer(): ArrayBuffer {
@@ -134,6 +146,32 @@ describe('parseSourceMetadata', () => {
 
   test('returns null for the compressed repositories tarball itself', () => {
     expect(parseSourceMetadata(tarballBuffer(), BASE_URL)).toBeNull();
+  });
+});
+
+describe('parseCompressedBuffer', () => {
+  test('skips repositories with a non-http(s) html_url, keeps the rest', async () => {
+    const buffer = compressedRepositoriesBuffer({
+      repositories: [
+        {
+          org: 'safe-org',
+          name: 'safe-repo',
+          html_url: 'https://github.com/safe-org/safe-repo',
+          language: 'go',
+        },
+        {
+          org: 'evil-org',
+          name: 'evil-repo',
+          html_url: 'javascript:alert(1)',
+          language: 'js',
+        },
+      ],
+      updated_at: '2024-01-01T00:00:00Z',
+    });
+
+    const { repoProps } = await parseCompressedBuffer(buffer);
+    expect(repoProps).toHaveLength(1);
+    expect(repoProps[0].url).toBe('https://github.com/safe-org/safe-repo');
   });
 });
 

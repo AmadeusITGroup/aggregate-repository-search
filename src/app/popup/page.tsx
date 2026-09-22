@@ -10,6 +10,7 @@ import { useEffect, useRef, useState, useCallback } from 'react';
 import { StorageManager } from '@/lib/storage-manager';
 import { STORAGE_KEYS } from '@/lib/storage-keys';
 import { browserAPI, isExtensionContext } from '@/lib/browser-api';
+import { isSafeRepoUrl } from '@/lib/url-safety';
 import {
   localFilterOptions,
   localPinnedSuggestions,
@@ -138,6 +139,7 @@ export default function PopupPage() {
   }
 
   function handleSelect(url: string) {
+    if (!isSafeRepoUrl(url)) return;
     if (isExtensionContext()) {
       browserAPI.runtime.sendMessage({ type: 'POPUP_SELECT', url });
       browserAPI.tabs.update({ url });
@@ -149,6 +151,7 @@ export default function PopupPage() {
   }
 
   function handleSelectNewTab(url: string) {
+    if (!isSafeRepoUrl(url)) return;
     if (isExtensionContext()) {
       browserAPI.runtime.sendMessage({ type: 'POPUP_SELECT', url });
       browserAPI.tabs.create({ url, active: false });

@@ -1,68 +1,6 @@
+import { buildRepoUrl } from '../src/lib/manual-repo-url';
+
 describe('Manual Repository URL Builder', () => {
-  type PlatformType = 'github' | 'gitlab' | 'bitbucket-server' | 'bitbucket-cloud' | 'other';
-
-  function buildRepoUrl(
-    platform: PlatformType,
-    org: string,
-    repo: string,
-    host?: string,
-    fullUrl?: string
-  ): { url: string; org: string; name: string } | null {
-    try {
-      let url: string;
-      let orgName: string;
-      let repoName: string;
-
-      switch (platform) {
-        case 'github':
-          if (!org || !repo) return null;
-          url = `https://github.com/${org}/${repo}`;
-          orgName = org;
-          repoName = repo;
-          break;
-
-        case 'gitlab':
-          if (!org || !repo) return null;
-          url = `https://gitlab.com/${org}/${repo}`;
-          orgName = org;
-          repoName = repo;
-          break;
-
-        case 'bitbucket-server':
-          if (!host || !org || !repo) return null;
-          const cleanHost = host.replace(/^https?:\/\//, '');
-          url = `https://${cleanHost}/projects/${org}/repos/${repo}`;
-          orgName = org;
-          repoName = repo;
-          break;
-
-        case 'bitbucket-cloud':
-          if (!org || !repo) return null;
-          url = `https://bitbucket.org/${org}/${repo}`;
-          orgName = org;
-          repoName = repo;
-          break;
-
-        case 'other':
-          if (!fullUrl) return null;
-          const urlObj = new URL(fullUrl);
-          const parts = urlObj.pathname.split('/').filter(Boolean);
-          if (parts.length < 2) return null;
-          url = fullUrl;
-          orgName = parts[parts.length - 2];
-          repoName = parts[parts.length - 1].replace(/\.git$/, '');
-          break;
-
-        default:
-          return null;
-      }
-
-      return { url, org: orgName, name: repoName };
-    } catch {
-      return null;
-    }
-  }
-
   describe('GitHub', () => {
     test('builds valid GitHub URL', () => {
       const result = buildRepoUrl('github', 'facebook', 'react');
@@ -214,6 +152,11 @@ describe('Manual Repository URL Builder', () => {
 
     test('returns null when fullUrl is empty', () => {
       const result = buildRepoUrl('other', '', '', undefined, '');
+      expect(result).toBeNull();
+    });
+
+    test('returns null for a non-http(s) scheme', () => {
+      const result = buildRepoUrl('other', '', '', undefined, 'javascript:a/b');
       expect(result).toBeNull();
     });
   });
