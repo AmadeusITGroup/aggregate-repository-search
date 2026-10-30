@@ -9,3 +9,4 @@ minimumReleaseAgeExclude:
 overrides:
   eslint-visitor-keys: ^4.0.0
   test-exclude>glob: ^13.0.6
+  source-map-js: ^1.2.2
