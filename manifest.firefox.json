@@ -3,7 +3,6 @@
   "name": "Aggregate Repository Search",
   "description": "To use, type 'repo' plus a search term into the url bar.",
   "author": "cjankee",
-  "license": "MIT",
   "version": "1.0.0",
   "browser_specific_settings": {
     "gecko": {

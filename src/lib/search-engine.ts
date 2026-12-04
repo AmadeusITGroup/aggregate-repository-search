@@ -11,6 +11,19 @@ export function toSuggestion(item: RepositoryProp, pinned: boolean): SearchSugge
   };
 }
 
+const XML_ENTITIES: Record<string, string> = {
+  '&': '&amp;',
+  '<': '&lt;',
+  '>': '&gt;',
+  '"': '&quot;',
+  "'": '&apos;',
+};
+
+/** Escapes text for Chrome's omnibox `description`, which is parsed as XML markup. */
+export function escapeOmniboxXml(text: string): string {
+  return text.replace(/[&<>"']/g, c => XML_ENTITIES[c]);
+}
+
 export function getSuggestions(
   text: string,
   rankingStrategy: RankingStrategy,

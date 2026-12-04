@@ -1,6 +1,7 @@
 import { deflateSync } from 'zlib';
 import {
   DEFAULT_SYNC_INTERVAL_HOURS,
+  MAX_DOWNLOAD_BYTES,
   applySyncResult,
   fetchAndSyncSource,
   syncAllLinkedSources,
@@ -23,12 +24,8 @@ function tarballBuffer(
   );
 }
 
-function mockResponse(buffer: ArrayBuffer, ok = true, status = 200): Response {
-  return {
-    ok,
-    status,
-    arrayBuffer: async () => buffer,
-  } as unknown as Response;
+function mockResponse(buffer: ArrayBuffer, status = 200): Response {
+  return new Response(buffer, { status });
 }
 
 let fetchMock: jest.Mock;
@@ -76,7 +73,9 @@ describe('fetchAndSyncSource', () => {
 
     expect(result).toEqual({ version: '3', skipped: false });
     expect(fetchMock).toHaveBeenCalledTimes(2);
-    expect(fetchMock).toHaveBeenNthCalledWith(2, 'https://example.com/repositories.json.gz');
+    expect(fetchMock).toHaveBeenNthCalledWith(2, 'https://example.com/repositories.json.gz', {
+      redirect: 'error',
+    });
   });
 
   test('skips the tarball download when the manifest version is unchanged', async () => {
@@ -114,10 +113,27 @@ describe('fetchAndSyncSource', () => {
   });
 
   test('surfaces an HTTP error from the source URL', async () => {
-    fetchMock.mockResolvedValueOnce(mockResponse(new ArrayBuffer(0), false, 404));
+    fetchMock.mockResolvedValueOnce(mockResponse(new ArrayBuffer(0), 404));
     const source: LinkedSource = { url: 'https://example.com/missing.gz', autoSync: true };
 
     await expect(fetchAndSyncSource(source)).rejects.toThrow('404');
+  });
+
+  test('aborts a download exceeding MAX_DOWNLOAD_BYTES', async () => {
+    fetchMock.mockResolvedValueOnce(mockResponse(new ArrayBuffer(MAX_DOWNLOAD_BYTES + 1)));
+    const source: LinkedSource = { url: 'https://example.com/huge.gz', autoSync: true };
+
+    await expect(fetchAndSyncSource(source)).rejects.toThrow('size limit');
+  });
+
+  test('refuses a manifest pointing the tarball at another origin without fetching it', async () => {
+    fetchMock.mockResolvedValueOnce(
+      mockResponse(jsonBuffer({ tarball_url: 'http://192.168.0.1/reboot' }))
+    );
+    const source: LinkedSource = { url: 'https://example.com/latest.json', autoSync: true };
+
+    await expect(fetchAndSyncSource(source)).rejects.toThrow('same origin as the manifest');
+    expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 });
 

@@ -25,8 +25,29 @@ export interface SyncResult {
   skipped: boolean;
 }
 
-/** Fetches `url`, throwing a user-friendly error on permission/network/HTTP failure. */
-async function fetchArrayBuffer(url: string): Promise<ArrayBuffer> {
+/** Upper bound on any single linked-source download (manifest or compressed tarball). */
+export const MAX_DOWNLOAD_BYTES = 5 * 1024 * 1024;
+
+/** Reads `response`'s body, aborting as soon as it exceeds `maxBytes`, even without a Content-Length. */
+async function readBodyWithLimit(response: Response, maxBytes: number): Promise<ArrayBuffer> {
+  const tooLarge = () => new Error(`Response exceeds the ${maxBytes / 1024 / 1024} MB size limit.`);
+  if (Number(response.headers.get('content-length')) > maxBytes) throw tooLarge();
+  if (!response.body) return response.arrayBuffer();
+  let total = 0;
+  const limited = response.body.pipeThrough(
+    new TransformStream<Uint8Array, Uint8Array>({
+      transform(chunk, controller) {
+        total += chunk.byteLength;
+        if (total > maxBytes) throw tooLarge();
+        controller.enqueue(chunk);
+      },
+    })
+  );
+  return new Response(limited).arrayBuffer();
+}
+
+/** Fetches `url`, throwing a user-friendly error on permission/network/HTTP/size failure. */
+async function fetchArrayBuffer(url: string, init?: RequestInit): Promise<ArrayBuffer> {
   const granted = await ensureHostPermission(url);
   if (!granted) {
     throw new Error(
@@ -35,7 +56,7 @@ async function fetchArrayBuffer(url: string): Promise<ArrayBuffer> {
   }
   let response: Response;
   try {
-    response = await fetch(url);
+    response = await fetch(url, init);
   } catch (cause) {
     throw new Error(
       `Could not reach ${url}. This is often caused by the server not allowing cross-origin requests (CORS) or by a network error.`,
@@ -45,7 +66,7 @@ async function fetchArrayBuffer(url: string): Promise<ArrayBuffer> {
   if (!response.ok) {
     throw new Error(`Request failed with status ${response.status}`);
   }
-  return response.arrayBuffer();
+  return readBodyWithLimit(response, MAX_DOWNLOAD_BYTES);
 }
 
 export async function loadCurrentRepositories(): Promise<RepositoryProp[]> {
@@ -99,7 +120,8 @@ export async function fetchAndSyncSource(source: LinkedSource): Promise<SyncResu
     if (shouldSkipTarballDownload(source, metadata)) {
       return { version: metadata.version, skipped: true };
     }
-    const tarballBuffer = await fetchArrayBuffer(metadata.tarballUrl);
+    // A redirect would let the manifest's server bypass the same-origin check on tarballUrl.
+    const tarballBuffer = await fetchArrayBuffer(metadata.tarballUrl, { redirect: 'error' });
     const { repoProps, updatedAt } = await parseCompressedBuffer(tarballBuffer);
     const existing = await loadCurrentRepositories();
     const merged = mergeLinkedRepos(existing, source, repoProps);

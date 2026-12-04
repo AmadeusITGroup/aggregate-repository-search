@@ -1,5 +1,6 @@
 import { deflateSync } from 'zlib';
 import {
+  MAX_INFLATED_BYTES,
   parseCompressedBuffer,
   parseSourceMetadata,
   shouldSkipTarballDownload,
@@ -33,13 +34,13 @@ function tarballBuffer(): ArrayBuffer {
 const BASE_URL = 'https://example.com/latest.json';
 
 describe('parseSourceMetadata', () => {
-  test('parses an absolute tarball_url', () => {
+  test('parses an absolute same-origin tarball_url', () => {
     const metadata = parseSourceMetadata(
-      jsonBuffer({ tarball_url: 'https://cdn.example.com/repositories.json.gz', version: 'v1' }),
+      jsonBuffer({ tarball_url: 'https://example.com/repositories.json.gz', version: 'v1' }),
       BASE_URL
     );
     expect(metadata).toEqual({
-      tarballUrl: 'https://cdn.example.com/repositories.json.gz',
+      tarballUrl: 'https://example.com/repositories.json.gz',
       version: 'v1',
       updatedAt: undefined,
     });
@@ -55,10 +56,10 @@ describe('parseSourceMetadata', () => {
 
   test('accepts "url" as an alias for tarball_url', () => {
     const metadata = parseSourceMetadata(
-      jsonBuffer({ url: 'https://cdn.example.com/repositories.json.gz' }),
+      jsonBuffer({ url: 'https://example.com/repositories.json.gz' }),
       BASE_URL
     );
-    expect(metadata?.tarballUrl).toBe('https://cdn.example.com/repositories.json.gz');
+    expect(metadata?.tarballUrl).toBe('https://example.com/repositories.json.gz');
   });
 
   test('accepts "tarball" as an alias for tarball_url', () => {
@@ -71,7 +72,7 @@ describe('parseSourceMetadata', () => {
 
   test('coerces a numeric version to a string', () => {
     const metadata = parseSourceMetadata(
-      jsonBuffer({ tarball_url: 'https://cdn.example.com/repositories.json.gz', version: 1 }),
+      jsonBuffer({ tarball_url: 'https://example.com/repositories.json.gz', version: 1 }),
       BASE_URL
     );
     expect(metadata?.version).toBe('1');
@@ -80,7 +81,7 @@ describe('parseSourceMetadata', () => {
   test('accepts "exportedAt" as an alias for updated_at', () => {
     const metadata = parseSourceMetadata(
       jsonBuffer({
-        tarball_url: 'https://cdn.example.com/repositories.json.gz',
+        tarball_url: 'https://example.com/repositories.json.gz',
         exportedAt: '2026-06-01T14:04:09.000Z',
       }),
       BASE_URL
@@ -108,25 +109,25 @@ describe('parseSourceMetadata', () => {
   test('prefers tarball_url over url when both are present', () => {
     const metadata = parseSourceMetadata(
       jsonBuffer({
-        tarball_url: 'https://cdn.example.com/a.json.gz',
-        url: 'https://cdn.example.com/b.json.gz',
+        tarball_url: 'https://example.com/a.json.gz',
+        url: 'https://example.com/b.json.gz',
       }),
       BASE_URL
     );
-    expect(metadata?.tarballUrl).toBe('https://cdn.example.com/a.json.gz');
+    expect(metadata?.tarballUrl).toBe('https://example.com/a.json.gz');
   });
 
   test('captures version and updated_at when present', () => {
     const metadata = parseSourceMetadata(
       jsonBuffer({
-        tarball_url: 'https://cdn.example.com/repositories.json.gz',
+        tarball_url: 'https://example.com/repositories.json.gz',
         version: '2024-06-01T12:00:00Z',
         updated_at: '2024-06-01T12:00:00Z',
       }),
       BASE_URL
     );
     expect(metadata).toEqual({
-      tarballUrl: 'https://cdn.example.com/repositories.json.gz',
+      tarballUrl: 'https://example.com/repositories.json.gz',
       version: '2024-06-01T12:00:00Z',
       updatedAt: '2024-06-01T12:00:00Z',
     });
@@ -147,9 +148,26 @@ describe('parseSourceMetadata', () => {
   test('returns null for the compressed repositories tarball itself', () => {
     expect(parseSourceMetadata(tarballBuffer(), BASE_URL)).toBeNull();
   });
+
+  test.each([
+    ['another origin', 'https://intranet.example.org/repositories.json.gz'],
+    ['an https -> http downgrade', 'http://example.com/repositories.json.gz'],
+    ['a non-http(s) scheme', 'data:application/gzip;base64,AAAA'],
+  ])('rejects a tarball_url pointing at %s', (_label, tarballUrl) => {
+    expect(() => parseSourceMetadata(jsonBuffer({ tarball_url: tarballUrl }), BASE_URL)).toThrow(
+      'same origin as the manifest'
+    );
+  });
 });
 
 describe('parseCompressedBuffer', () => {
+  test('rejects a decompression bomb exceeding MAX_INFLATED_BYTES', async () => {
+    const bomb = deflateSync(Buffer.alloc(MAX_INFLATED_BYTES + 1));
+    const buffer = bomb.buffer.slice(bomb.byteOffset, bomb.byteOffset + bomb.byteLength);
+
+    await expect(parseCompressedBuffer(buffer)).rejects.toThrow('size limit');
+  });
+
   test('skips repositories with a non-http(s) html_url, keeps the rest', async () => {
     const buffer = compressedRepositoriesBuffer({
       repositories: [

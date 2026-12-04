@@ -20,22 +20,27 @@ export function isExtensionContext(): boolean {
 
 /**
  * Ensures the extension has (or is granted) host permission to fetch the
- * given URL's origin. Chrome/Firefox restrict cross-origin fetches from
+ * given URL's host. Chrome/Firefox restrict cross-origin fetches from
  * extension pages to hosts declared in the manifest; arbitrary user-supplied
  * links are requested as optional host permissions at runtime. No-op (always
  * allowed) outside an extension context, where normal browser CORS rules
- * apply instead.
+ * apply instead. Fails closed: without a user action to show the prompt
+ * (e.g. background sync), only already-granted hosts are allowed.
  */
 export async function ensureHostPermission(url: string): Promise<boolean> {
   if (!isExtensionContext() || !browserAPI.permissions) return true;
-  const origin = `${new URL(url).origin}/*`;
+  const { protocol, hostname } = new URL(url);
+  // Firefox rejects ports in match patterns; a portless pattern matches every port.
+  const origins = [`${protocol}//${hostname}/*`];
   try {
-    const granted = await browserAPI.permissions.contains({ origins: [origin] });
-    if (granted) return true;
-    return await browserAPI.permissions.request({ origins: [origin] });
+    // Must run before any await: Firefox only allows request() synchronously
+    // within a user action. It resolves true without prompting if already granted.
+    return await browserAPI.permissions.request({ origins });
   } catch {
-    // permissions API unavailable/blocked — let the fetch attempt proceed
-    // and surface any resulting network error instead.
-    return true;
+    try {
+      return await browserAPI.permissions.contains({ origins });
+    } catch {
+      return false;
+    }
   }
 }
