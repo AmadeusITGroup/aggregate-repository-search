@@ -2,6 +2,8 @@
 
 Aggregate Repository Search is a browser extension that allows users to quickly search a referenced repository directly from the browser’s URL bar. In addition to searching within a predefined list, the suggestions are dynamic and adapt to the user’s preferences.
 
+![Omnibox search: typing "repo cpython" in the URL bar suggests matching repositories](doc/images/search-bar.png)
+
 ## About
 
 Aggregate Repository Search allows you to index repositories from

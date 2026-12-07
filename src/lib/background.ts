@@ -3,7 +3,7 @@ import { browserAPI } from './browser-api';
 import { RankingStrategy } from './ranking-strategy';
 import { StorageManager } from './storage-manager';
 import { STORAGE_KEYS } from './storage-keys';
-import { getSuggestions, toSuggestion } from './search-engine';
+import { escapeOmniboxXml, getSuggestions, toSuggestion } from './search-engine';
 import { isSafeRepoUrl } from './url-safety';
 import { DEFAULT_SYNC_INTERVAL_HOURS, syncAllLinkedSources } from './sync-linked-sources';
 import { syncProviderOrgs } from './sync-provider-orgs';
@@ -23,6 +23,10 @@ let keepAliveInterval: ReturnType<typeof setInterval> | null = null;
 
 /** Alarm name used to periodically sync linked sources and auto-sync-enabled organizations. */
 const AUTO_SYNC_ALARM = 'auto-sync';
+
+// Chrome parses omnibox descriptions as XML; Firefox (the only one exposing
+// runtime.getBrowserInfo) displays them as plain text, so must not escape.
+const omniboxParsesXml = typeof browserAPI.runtime.getBrowserInfo !== 'function';
 
 // Initialize the extension state
 async function initializeExtension() {
@@ -372,7 +376,13 @@ browserAPI.omnibox.onInputChanged.addListener(
         favorite_orgs,
         pinnedUrls()
       );
-      return resolve(addSuggestions(suggestions));
+      return resolve(
+        addSuggestions(
+          omniboxParsesXml
+            ? suggestions.map(s => ({ ...s, description: escapeOmniboxXml(s.description) }))
+            : suggestions
+        )
+      );
     });
   }
 );

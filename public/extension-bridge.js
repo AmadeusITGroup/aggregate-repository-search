@@ -61,10 +61,13 @@
     });
   }
 
+  var HTML_ESCAPES = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&apos;' };
+
+  // Safe for both text content and quoted attribute values.
   function escapeHtml(text) {
-    var div = document.createElement('div');
-    div.textContent = text;
-    return div.innerHTML;
+    return String(text).replace(/[&<>"']/g, function (c) {
+      return HTML_ESCAPES[c];
+    });
   }
 
   function extractSearchTerms(query) {
@@ -139,7 +142,7 @@
           escapeHtml(s.content) +
           '">' +
           '<span class="shrink-0 w-4 text-center">' +
-          lang +
+          escapeHtml(lang) +
           '</span>' +
           '<span class="truncate font-medium min-w-0">' +
           highlightMatch(name, terms) +

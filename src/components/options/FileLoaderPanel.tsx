@@ -9,9 +9,14 @@ import { Modal } from '@/components/ui/Modal';
 import { StorageManager } from '@/lib/storage-manager';
 import { STORAGE_KEYS } from '@/lib/storage-keys';
 import { browserAPI, isExtensionContext } from '@/lib/browser-api';
-import { parseCompressedBuffer, untagLinkedRepos } from '@/lib/linked-source-sync';
+import {
+  MAX_INFLATED_BYTES,
+  parseCompressedBuffer,
+  untagLinkedRepos,
+} from '@/lib/linked-source-sync';
 import {
   DEFAULT_SYNC_INTERVAL_HOURS,
+  MAX_DOWNLOAD_BYTES,
   applySyncResult,
   fetchAndSyncSource,
   loadCurrentRepositories,
@@ -196,8 +201,10 @@ export function FileLoaderPanel({ onLoaded }: FileLoaderPanelProps) {
           <p>
             <span className="font-semibold text-gray-700 dark:text-gray-300">Link (URL):</span>{' '}
             point directly at a compressed file in the format above, or at a small (uncompressed)
-            manifest referencing it &mdash; this avoids re-downloading the tarball when it
-            hasn&apos;t changed:
+            manifest referencing it on the same origin &mdash; this avoids re-downloading the
+            tarball when it hasn&apos;t changed. Downloads are limited to{' '}
+            {MAX_DOWNLOAD_BYTES / 1024 / 1024} MB ({MAX_INFLATED_BYTES / 1024 / 1024} MB
+            decompressed):
           </p>
           <pre className="overflow-x-auto rounded bg-gray-100 p-2 font-mono dark:bg-gray-800">
             {`{

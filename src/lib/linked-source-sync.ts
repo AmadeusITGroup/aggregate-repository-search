@@ -19,9 +19,31 @@ export interface SourceMetadata {
   updatedAt?: string;
 }
 
+/** Upper bound on a tarball's decompressed size, guarding against decompression bombs. */
+export const MAX_INFLATED_BYTES = 50 * 1024 * 1024;
+
+/** Inflates `buffer` to UTF-8 text, aborting as soon as the output exceeds `MAX_INFLATED_BYTES`. */
+async function inflateToText(buffer: ArrayBuffer): Promise<string> {
+  const { Inflate } = await import('pako');
+  const inflator = new Inflate();
+  const decoder = new TextDecoder();
+  let size = 0;
+  let text = '';
+  inflator.onData = chunk => {
+    size += chunk.byteLength;
+    if (size > MAX_INFLATED_BYTES) {
+      throw new Error(
+        `Decompressed data exceeds the ${MAX_INFLATED_BYTES / 1024 / 1024} MB size limit.`
+      );
+    }
+    text += decoder.decode(chunk, { stream: true });
+  };
+  inflator.push(buffer, true);
+  if (inflator.err) throw new Error(inflator.msg);
+  return text + decoder.decode();
+}
 export async function parseCompressedBuffer(buffer: ArrayBuffer): Promise<ParsedTarball> {
-  const pako = await import('pako');
-  const json = JSON.parse(pako.inflate(buffer, { toText: true }));
+  const json = JSON.parse(await inflateToText(buffer));
   if (!Array.isArray(json.repositories)) {
     throw new Error('Expected a "repositories" array in the decompressed JSON.');
   }
@@ -79,7 +101,9 @@ export async function parseCompressedBuffer(buffer: ArrayBuffer): Promise<Parsed
  * to treating `buffer` as the tarball itself.
  *
  * `baseUrl` is the manifest's own URL, used to resolve a relative tarball
- * pointer.
+ * pointer. The tarball must be served over http(s) from the manifest's own
+ * origin, so a manifest can't redirect the extension's fetch to an origin the
+ * user never agreed to; anything else throws.
  */
 export function parseSourceMetadata(buffer: ArrayBuffer, baseUrl: string): SourceMetadata | null {
   let text: string;
@@ -107,6 +131,11 @@ export function parseSourceMetadata(buffer: ArrayBuffer, baseUrl: string): Sourc
     tarballUrl = new URL(rawTarballUrl, baseUrl).toString();
   } catch {
     return null;
+  }
+  if (!isSafeRepoUrl(tarballUrl) || new URL(tarballUrl).origin !== new URL(baseUrl).origin) {
+    throw new Error(
+      `The manifest's tarball URL (${tarballUrl}) must be an http(s) URL on the same origin as the manifest.`
+    );
   }
 
   const rawVersion = obj.version;

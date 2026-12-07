@@ -1,6 +1,6 @@
 import { RepositoriesCache } from '../src/lib/repositories-cache';
 import { RankingStrategy } from '../src/lib/ranking-strategy';
-import { getSuggestions } from '../src/lib/search-engine';
+import { escapeOmniboxXml, getSuggestions } from '../src/lib/search-engine';
 
 describe('3-letter name + 3-letter query — exact match ranking', () => {
   let cache: RepositoriesCache;
@@ -53,5 +53,13 @@ describe('3-letter name + 3-letter query — exact match ranking', () => {
     expect(urls).toContain('https://github.com/myorg/api');
     expect(urls).toContain('https://github.com/myorg/api-gateway');
     expect(urls).toContain('https://github.com/myorg/rest-api');
+  });
+});
+
+describe('escapeOmniboxXml', () => {
+  test('escapes XML markup injected through org/name', () => {
+    expect(escapeOmniboxXml(`🟨 a&b \u25CF <url>"x'</url>`)).toBe(
+      '🟨 a&amp;b \u25CF &lt;url&gt;&quot;x&apos;&lt;/url&gt;'
+    );
   });
 });
